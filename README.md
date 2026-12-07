@@ -107,6 +107,19 @@ graph TD;
 ```
 
 
+## Tests
+
+```
+cd src
+dotnet test Nager.MtaMilter.slnx
+```
+
+- `Nager.MtaMilter.UnitTest` covers the protocol handling without network or Docker.
+- `Nager.MtaMilter.IntegrationTest` starts [Stalwart](https://stalw.art) (`stalwartlabs/stalwart:v1.2.3`) with [Testcontainers](https://dotnet.testcontainers.org)
+  and runs real SMTP dialogs against it. Stalwart consults a `MilterServer` running in the test process, and the tests check the SMTP replies
+  (greeting, EHLO, MAIL FROM, RCPT TO, DATA) produced by the milter decisions. Docker is required. Without Docker the tests are skipped.
+  Run only the unit tests with `dotnet test Nager.MtaMilter.slnx --filter TestCategory!=Integration`.
+
 ## Development
 Tested with Stalwart Mail Server. During development, I used the Stalwart Mail Server to test and validate Nager.MtaMilter. The integration was successful, ensuring compatibility with the Milter protocol.
 

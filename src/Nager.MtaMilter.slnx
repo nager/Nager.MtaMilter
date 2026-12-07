@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Nager.MtaMilter.IntegrationTest/Nager.MtaMilter.IntegrationTest.csproj" />
   <Project Path="Nager.MtaMilter.ServerConsole/Nager.MtaMilter.ServerConsole.csproj" />
   <Project Path="Nager.MtaMilter.UnitTest/Nager.MtaMilter.UnitTest.csproj" />
   <Project Path="Nager.MtaMilter/Nager.MtaMilter.csproj" />
