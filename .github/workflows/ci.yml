@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore src/Nager.MtaMilter.slnx
+
+      - name: Build
+        run: dotnet build src/Nager.MtaMilter.slnx --configuration Release --no-restore
+
+      - name: Unit tests
+        run: >
+          dotnet test src/Nager.MtaMilter.UnitTest --configuration Release --no-build
+          --logger "trx;LogFilePrefix=unit" --results-directory TestResults
+
+      - name: Pull Stalwart image
+        run: docker pull stalwartlabs/stalwart:v1.2.3
+
+      - name: Integration tests (Stalwart SMTP)
+        run: >
+          dotnet test src/Nager.MtaMilter.IntegrationTest --configuration Release --no-build
+          --logger "trx;LogFilePrefix=integration" --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/*.trx
+          if-no-files-found: ignore

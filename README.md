@@ -1,5 +1,7 @@
 # Nager.MtaMilter
 
+[![CI](https://github.com/nager/Nager.MtaMilter/actions/workflows/ci.yml/badge.svg)](https://github.com/nager/Nager.MtaMilter/actions/workflows/ci.yml)
+
 ## Overview
 Nager.MtaMilter is a C# implementation of an MTA Milter, providing the core logic for the Milter protocol. This project enables seamless integration with popular mail servers such as Postfix, Sendgrid, and Stalwart. It focuses primarily on implementing the Milter protocol and handling various Milter events.
 
@@ -119,6 +121,9 @@ dotnet test Nager.MtaMilter.slnx
   and runs real SMTP dialogs against it. Stalwart consults a `MilterServer` running in the test process, and the tests check the SMTP replies
   (greeting, EHLO, MAIL FROM, RCPT TO, DATA) produced by the milter decisions. Docker is required. Without Docker the tests are skipped.
   Run only the unit tests with `dotnet test Nager.MtaMilter.slnx --filter TestCategory!=Integration`.
+
+The [CI workflow](.github/workflows/ci.yml) builds the solution and runs the unit and integration tests for every push to `main` and every pull request.
+On the CI server (`CI=true`) a missing Docker fails the integration tests instead of skipping them.
 
 ## Development
 Tested with Stalwart Mail Server. During development, I used the Stalwart Mail Server to test and validate Nager.MtaMilter. The integration was successful, ensuring compatibility with the Milter protocol.

@@ -28,7 +28,7 @@ namespace Nager.MtaMilter.IntegrationTest
             {
                 _environment = await StalwartEnvironment.StartAsync(testContext.CancellationToken);
             }
-            catch (Exception exception) when (IsDockerUnavailable(exception))
+            catch (Exception exception) when (IsDockerUnavailable(exception) && !IsContinuousIntegration())
             {
                 Assert.Inconclusive($"Docker is not available, skipping Stalwart integration tests: {exception.Message}");
             }
@@ -218,6 +218,14 @@ namespace Nager.MtaMilter.IntegrationTest
             var received = Environment.ReceivedMessages.Where(o => o.Subject == subject).ToArray();
             Assert.HasCount(1, received, $"The milter should have received the message '{subject}' exactly once");
             return received[0];
+        }
+
+        /// <summary>
+        /// On a CI server (GitHub Actions and most others set CI=true) a missing Docker must fail the build instead of skipping the tests
+        /// </summary>
+        private static bool IsContinuousIntegration()
+        {
+            return string.Equals(System.Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsDockerUnavailable(Exception exception)
