@@ -9,37 +9,101 @@ Nager.MtaMilter is a C# implementation of an MTA Milter, providing the core logi
 - Event-driven handling of mail processing steps
 - Lightweight and modular design
 
-## Supported Events
-Nager.MtaMilter can react to the following Milter protocol events:
+## Usage
 
-| Event | Command Byte | Description | Required |
+Create a handler and override only the callbacks you need. One handler instance is created per MTA connection,
+so instance fields can hold per connection state.
+
+```csharp
+public sealed class MyMilter : MilterHandler
+{
+    // Modifications the milter wants to perform (negotiated with the MTA)
+    public override MilterActions RequestedActions => MilterActions.AddHeaders;
+
+    // Events the milter does not need, the MTA will not send them
+    public override MilterProtocolOptions ProtocolOptions => MilterProtocolOptions.NoBody;
+
+    public override ValueTask<MilterResult> OnMailFromAsync(MilterContext context, MilterEnvelopeAddress sender, CancellationToken cancellationToken)
+    {
+        if (sender.Address.EndsWith("@blocked.example", StringComparison.OrdinalIgnoreCase))
+        {
+            return ValueTask.FromResult(MilterResult.RejectWith("Sender domain is blocked")); // 550 5.7.1 ...
+        }
+
+        return ValueTask.FromResult(MilterResult.Continue);
+    }
+
+    public override ValueTask<MilterResult> OnEndOfMessageAsync(MilterContext context, CancellationToken cancellationToken)
+    {
+        context.AddHeader("X-Checked-By", "Nager.MtaMilter");
+        return ValueTask.FromResult(MilterResult.Continue);
+    }
+}
+```
+
+Start the server (TCP or unix domain socket):
+
+```csharp
+await using var server = new MilterServer(new IPEndPoint(IPAddress.Loopback, 11332), () => new MyMilter(), loggerFactory);
+server.Start();
+```
+
+Available results: `Continue`, `Accept`, `Reject`, `TempFail`, `Discard`, `Skip` (body chunks), `Reply(code, text, enhancedStatusCode)`.
+Modifications at end of message: `AddHeader`, `InsertHeader`, `ChangeHeader`, `DeleteHeader`, `AddRecipient`, `DeleteRecipient`, `ChangeFrom`, `ReplaceBody`, `Quarantine`.
+Macros are available via `context.GetMacro("i")` or `context.GetMacro("{auth_authen}")`.
+
+### Postfix
+
+```
+smtpd_milters = inet:127.0.0.1:11332
+non_smtpd_milters = $smtpd_milters
+milter_default_action = tempfail
+```
+
+## Supported Commands
+Nager.MtaMilter implements milter protocol version 6 (version 2 or newer MTAs are accepted).
+
+| Command | Code | Callback | Response |
 |-------|-------------|-------------|----------|
-| `SMFIC_OPTNEG` | `0x4F` | Protocol negotiation | Yes |
-| `SMFIC_QUIT` | `0x51` | Quit communication | Yes |
-| `SMFIC_MACRO` | `0x44` | Macro definition | No |
-| `SMFIC_CONNECT` | `0x43` | Connection information | No |
-| `SMFIC_MAIL` | `0x4D` | MAIL FROM command | No |
-| `SMFIC_RCPT` | `0x52` | RCPT TO command | No |
-| `SMFIC_DATA` | `0x54` | DATA command, signals the start of the message body but contains no actual data | No |  
-| `SMFIC_HEADER` | `0x4C` | Mail header | No |
-| `SMFIC_EOH` | `0x4E` | End of headers | No |
-| `SMFIC_BODY` | `0x42` | Message body | No |
-| `SMFIC_BODYEOB` | `0x45` | End of body | No |
+| `SMFIC_OPTNEG` | `O` | - (negotiated automatically) | Yes |
+| `SMFIC_MACRO` | `D` | - (`MilterContext.GetMacro`) | No |
+| `SMFIC_CONNECT` | `C` | `OnConnectAsync` | Yes |
+| `SMFIC_HELO` | `H` | `OnHeloAsync` | Yes |
+| `SMFIC_MAIL` | `M` | `OnMailFromAsync` | Yes |
+| `SMFIC_RCPT` | `R` | `OnRcptToAsync` | Yes |
+| `SMFIC_DATA` | `T` | `OnDataAsync` | Yes |
+| `SMFIC_HEADER` | `L` | `OnHeaderAsync` | Yes |
+| `SMFIC_EOH` | `N` | `OnEndOfHeadersAsync` | Yes |
+| `SMFIC_BODY` | `B` | `OnBodyChunkAsync` | Yes |
+| `SMFIC_BODYEOB` | `E` | `OnEndOfMessageAsync` | Yes (modifications + final decision) |
+| `SMFIC_UNKNOWN` | `U` | `OnUnknownCommandAsync` | Yes |
+| `SMFIC_ABORT` | `A` | `OnAbortAsync` | No |
+| `SMFIC_QUIT_NC` | `K` | - | No |
+| `SMFIC_QUIT` | `Q` | `OnCloseAsync` | No |
 
 
 ## Default message sequence
 
-The diagram illustrates a typical communication sequence between the mail server and the Milter server.
-
 The communication always starts with SMFIC_OPTNEG, which negotiates protocol options.
 It always ends with SMFIC_QUIT, indicating the termination of the session.
-Between these two commands, various other Milter messages may be exchanged, depending on the email transaction.
+SMFIC_MACRO may precede every command and is never answered.
 
 ```mermaid
 graph TD;
-    SMFIC_OPTNEG-->SMFIC_______1;
-    SMFIC_______1-->SMFIC_______2;
-    SMFIC_______2-->SMFIC_QUIT;
+    SMFIC_OPTNEG-->SMFIC_CONNECT;
+    SMFIC_CONNECT-->SMFIC_HELO;
+    SMFIC_HELO-->SMFIC_MAIL;
+    SMFIC_MAIL-->SMFIC_RCPT;
+    SMFIC_RCPT-->SMFIC_RCPT;
+    SMFIC_RCPT-->SMFIC_DATA;
+    SMFIC_DATA-->SMFIC_HEADER;
+    SMFIC_HEADER-->SMFIC_HEADER;
+    SMFIC_HEADER-->SMFIC_EOH;
+    SMFIC_EOH-->SMFIC_BODY;
+    SMFIC_BODY-->SMFIC_BODY;
+    SMFIC_BODY-->SMFIC_BODYEOB;
+    SMFIC_BODYEOB-->SMFIC_MAIL;
+    SMFIC_BODYEOB-->SMFIC_QUIT;
 ```
 
 

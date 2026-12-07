@@ -18,14 +18,13 @@ namespace Nager.MtaMilter.UnitTest.Helpers
                 (Func<It.IsAnyType, Exception?, string>)It.IsAny<object>()))
                 .Callback(new InvocationAction(invocation =>
                 {
-                    var logLevel = (LogLevel)invocation.Arguments[0]; // The first two will always be whatever is specified in the setup above
-                    var eventId = (EventId)invocation.Arguments[1];  // so I'm not sure you would ever want to actually use them
+                    var logLevel = (LogLevel)invocation.Arguments[0]!;
                     var state = invocation.Arguments[2];
-                    var exception = (Exception)invocation.Arguments[3];
+                    var exception = invocation.Arguments[3] as Exception;
                     var formatter = invocation.Arguments[4];
 
-                    var invokeMethod = formatter.GetType().GetMethod("Invoke");
-                    var logMessage = (string?)invokeMethod?.Invoke(formatter, new[] { state, exception });
+                    var invokeMethod = formatter?.GetType().GetMethod("Invoke");
+                    var logMessage = (string?)invokeMethod?.Invoke(formatter, [state, exception]);
 
                     Trace.WriteLine($"{logLevel} - {logMessage}");
                 }));

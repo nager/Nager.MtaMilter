@@ -1,27 +1,30 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using Nager.MtaMilter;
 using Nager.MtaMilter.ServerConsole;
+using System.Net;
 
-class Program
+using var loggerFactory = LoggerFactory.Create(builder =>
 {
-    static void Main(string[] args)
-    {
-        using var loggerFactory = LoggerFactory.Create(builder =>
-        {
-            builder.SetMinimumLevel(LogLevel.Debug);
-            builder.AddConsole();
-        });
+    builder.SetMinimumLevel(LogLevel.Debug);
+    builder.AddSimpleConsole(options => options.SingleLine = true);
+});
 
-        var logger = loggerFactory.CreateLogger<MilterProcessor>();
-        var milterProcessor = new MilterProcessor(logger);
+var milterServerPort = 11332;
 
-        var milterServerPort = 11332;
-        using var milterServer = new MilterServer(milterProcessor, milterServerPort);
+await using var milterServer = new MilterServer(
+    new IPEndPoint(IPAddress.Loopback, milterServerPort),
+    () => new SampleMilterHandler(loggerFactory.CreateLogger<SampleMilterHandler>()),
+    loggerFactory);
 
-        milterServer.Start();
-        Console.WriteLine($"Virtual Milter ready on 127.0.0.1:{milterServerPort}");
-        Console.WriteLine("Wait for connections, press any key for quit");
-        Console.ReadLine();
-        milterServer.Stop();
-    }
-}
+milterServer.Start();
+Console.WriteLine($"Milter ready on 127.0.0.1:{milterServerPort}, press Ctrl+C to quit");
+
+var shutdown = new TaskCompletionSource();
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    shutdown.TrySetResult();
+};
+
+await shutdown.Task;
+await milterServer.StopAsync(new CancellationTokenSource(TimeSpan.FromSeconds(10)).Token);
