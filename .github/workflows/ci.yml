@@ -47,6 +47,8 @@ jobs:
         run: docker pull stalwartlabs/stalwart:v1.2.3
 
       - name: Integration tests (Stalwart SMTP)
+        env:
+          STALWART_LOG_FILE: ${{ github.workspace }}/TestResults/stalwart.log
         run: >
           dotnet test src/Nager.MtaMilter.IntegrationTest --configuration Release --no-build
           --logger "trx;LogFilePrefix=integration" --results-directory TestResults
@@ -56,5 +58,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results
-          path: TestResults/*.trx
+          path: |
+            TestResults/*.trx
+            TestResults/*.log
           if-no-files-found: ignore

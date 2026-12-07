@@ -1,38 +1,42 @@
+<p align="center">
+  <img src="doc/hero.svg" alt="Nager.MtaMilter: write mail filters in C# for Postfix, Sendmail and Stalwart" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/nager/Nager.MtaMilter/actions/workflows/ci.yml"><img src="https://github.com/nager/Nager.MtaMilter/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
+  <img src="https://img.shields.io/badge/milter%20protocol-v6-0a0a0a" alt="Milter protocol v6">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+</p>
+
 # Nager.MtaMilter
 
-[![CI](https://github.com/nager/Nager.MtaMilter/actions/workflows/ci.yml/badge.svg)](https://github.com/nager/Nager.MtaMilter/actions/workflows/ci.yml)
+Nager.MtaMilter is a .NET implementation of the **milter protocol**. With it you write mail filters in C# that your mail server consults while it receives a message: check the client, the sender, the recipients and the content, then accept, reject or modify the mail.
 
-## Overview
-Nager.MtaMilter is a C# implementation of an MTA Milter, providing the core logic for the Milter protocol. This project enables seamless integration with popular mail servers such as Postfix, Sendgrid, and Stalwart. It focuses primarily on implementing the Milter protocol and handling various Milter events.
+It works with every MTA that speaks milter, such as **Postfix**, **Sendmail** and **Stalwart**.
 
 ## Features
-- Pure C# implementation of the Milter protocol
-- Compatible with Postfix, Sendgrid, Stalwart, and other MTA systems
-- Event-driven handling of mail processing steps
-- Lightweight and modular design
 
-## Usage
+- **Complete milter protocol v6**: option negotiation, macros, all SMTP stages from connect to end of message
+- **Simple handler API**: override only the callbacks you need, return a `MilterResult`
+- **Custom SMTP replies**: `550 5.7.1 …`, `451 4.7.1 …` or any 4xx/5xx code
+- **Message modifications**: add, insert, change and delete headers, add and remove recipients, change the sender, replace the body, quarantine
+- **Built-in server**: async TCP and unix socket server, one isolated handler per MTA connection
+- **No dependencies** besides `Microsoft.Extensions.Logging.Abstractions`
+- **Tested against a real MTA**: SMTP integration tests with Stalwart in CI
 
-Create a handler and override only the callbacks you need. One handler instance is created per MTA connection,
-so instance fields can hold per connection state.
+## Quick start
 
 ```csharp
 public sealed class MyMilter : MilterHandler
 {
-    // Modifications the milter wants to perform (negotiated with the MTA)
     public override MilterActions RequestedActions => MilterActions.AddHeaders;
-
-    // Events the milter does not need, the MTA will not send them
-    public override MilterProtocolOptions ProtocolOptions => MilterProtocolOptions.NoBody;
 
     public override ValueTask<MilterResult> OnMailFromAsync(MilterContext context, MilterEnvelopeAddress sender, CancellationToken cancellationToken)
     {
-        if (sender.Address.EndsWith("@blocked.example", StringComparison.OrdinalIgnoreCase))
-        {
-            return ValueTask.FromResult(MilterResult.RejectWith("Sender domain is blocked")); // 550 5.7.1 ...
-        }
-
-        return ValueTask.FromResult(MilterResult.Continue);
+        return ValueTask.FromResult(sender.Address.EndsWith("@blocked.example")
+            ? MilterResult.RejectWith("Sender domain is blocked")   // 550 5.7.1 Sender domain is blocked
+            : MilterResult.Continue);
     }
 
     public override ValueTask<MilterResult> OnEndOfMessageAsync(MilterContext context, CancellationToken cancellationToken)
@@ -43,131 +47,53 @@ public sealed class MyMilter : MilterHandler
 }
 ```
 
-Start the server (TCP or unix domain socket):
-
 ```csharp
-await using var server = new MilterServer(new IPEndPoint(IPAddress.Loopback, 11332), () => new MyMilter(), loggerFactory);
+await using var server = new MilterServer(new IPEndPoint(IPAddress.Loopback, 11332), () => new MyMilter());
 server.Start();
 ```
 
-Available results: `Continue`, `Accept`, `Reject`, `TempFail`, `Discard`, `Skip` (body chunks), `Reply(code, text, enhancedStatusCode)`.
-Modifications at end of message: `AddHeader`, `InsertHeader`, `ChangeHeader`, `DeleteHeader`, `AddRecipient`, `DeleteRecipient`, `ChangeFrom`, `ReplaceBody`, `Quarantine`.
-Macros are available via `context.GetMacro("i")` or `context.GetMacro("{auth_authen}")`.
-
-### Postfix
-
 ```
+# Postfix main.cf
 smtpd_milters = inet:127.0.0.1:11332
-non_smtpd_milters = $smtpd_milters
 milter_default_action = tempfail
 ```
 
-## Supported Commands
-Nager.MtaMilter implements milter protocol version 6 (version 2 or newer MTAs are accepted).
+The package is not published on NuGet yet. Reference `src/Nager.MtaMilter` as a project, see [Getting started](doc/getting-started.md).
 
-| Command | Code | Callback | Response |
-|-------|-------------|-------------|----------|
-| `SMFIC_OPTNEG` | `O` | - (negotiated automatically) | Yes |
-| `SMFIC_MACRO` | `D` | - (`MilterContext.GetMacro`) | No |
-| `SMFIC_CONNECT` | `C` | `OnConnectAsync` | Yes |
-| `SMFIC_HELO` | `H` | `OnHeloAsync` | Yes |
-| `SMFIC_MAIL` | `M` | `OnMailFromAsync` | Yes |
-| `SMFIC_RCPT` | `R` | `OnRcptToAsync` | Yes |
-| `SMFIC_DATA` | `T` | `OnDataAsync` | Yes |
-| `SMFIC_HEADER` | `L` | `OnHeaderAsync` | Yes |
-| `SMFIC_EOH` | `N` | `OnEndOfHeadersAsync` | Yes |
-| `SMFIC_BODY` | `B` | `OnBodyChunkAsync` | Yes |
-| `SMFIC_BODYEOB` | `E` | `OnEndOfMessageAsync` | Yes (modifications + final decision) |
-| `SMFIC_UNKNOWN` | `U` | `OnUnknownCommandAsync` | Yes |
-| `SMFIC_ABORT` | `A` | `OnAbortAsync` | No |
-| `SMFIC_QUIT_NC` | `K` | - | No |
-| `SMFIC_QUIT` | `Q` | `OnCloseAsync` | No |
+## Documentation
 
+| | |
+|---|---|
+| [Getting started](doc/getting-started.md) | Write a handler, start the server, connect the MTA |
+| [Handler API](doc/handler-api.md) | Callbacks, results, modifications, macros and the context |
+| [MTA configuration](doc/mta-configuration.md) | Postfix, Sendmail and Stalwart |
+| [Milter protocol](doc/protocol.md) | Framing, commands, negotiation and responses |
+| [Testing](doc/testing.md) | Unit tests, SMTP integration tests with Stalwart and CI |
 
-## Default message sequence
-
-The communication always starts with SMFIC_OPTNEG, which negotiates protocol options.
-It always ends with SMFIC_QUIT, indicating the termination of the session.
-SMFIC_MACRO may precede every command and is never answered.
+## How it works
 
 ```mermaid
-graph TD;
-    SMFIC_OPTNEG-->SMFIC_CONNECT;
-    SMFIC_CONNECT-->SMFIC_HELO;
-    SMFIC_HELO-->SMFIC_MAIL;
-    SMFIC_MAIL-->SMFIC_RCPT;
-    SMFIC_RCPT-->SMFIC_RCPT;
-    SMFIC_RCPT-->SMFIC_DATA;
-    SMFIC_DATA-->SMFIC_HEADER;
-    SMFIC_HEADER-->SMFIC_HEADER;
-    SMFIC_HEADER-->SMFIC_EOH;
-    SMFIC_EOH-->SMFIC_BODY;
-    SMFIC_BODY-->SMFIC_BODY;
-    SMFIC_BODY-->SMFIC_BODYEOB;
-    SMFIC_BODYEOB-->SMFIC_MAIL;
-    SMFIC_BODYEOB-->SMFIC_QUIT;
+sequenceDiagram
+    participant C as SMTP client
+    participant M as MTA (Postfix, Stalwart, …)
+    participant H as MilterHandler (C#)
+    C->>M: MAIL FROM:<spam@blocked.example>
+    M->>H: SMFIC_MAIL
+    H-->>M: RejectWith("Sender domain is blocked")
+    M-->>C: 550 5.7.1 Sender domain is blocked
 ```
 
+## Other milter projects
 
-## Tests
-
-```
-cd src
-dotnet test Nager.MtaMilter.slnx
-```
-
-- `Nager.MtaMilter.UnitTest` covers the protocol handling without network or Docker.
-- `Nager.MtaMilter.IntegrationTest` starts [Stalwart](https://stalw.art) (`stalwartlabs/stalwart:v1.2.3`) with [Testcontainers](https://dotnet.testcontainers.org)
-  and runs real SMTP dialogs against it. Stalwart consults a `MilterServer` running in the test process, and the tests check the SMTP replies
-  (greeting, EHLO, MAIL FROM, RCPT TO, DATA) produced by the milter decisions. Docker is required. Without Docker the tests are skipped.
-  Run only the unit tests with `dotnet test Nager.MtaMilter.slnx --filter TestCategory!=Integration`.
-
-The [CI workflow](.github/workflows/ci.yml) builds the solution and runs the unit and integration tests for every push to `main` and every pull request.
-On the CI server (`CI=true`) a missing Docker fails the integration tests instead of skipping them.
-
-## Development
-Tested with Stalwart Mail Server. During development, I used the Stalwart Mail Server to test and validate Nager.MtaMilter. The integration was successful, ensuring compatibility with the Milter protocol.
-
-### Stalwart Mail Server Documentation
-
-Find installation and configuration details in the official documentation: [Stalwart Mail Server Docs](https://stalw.art/docs/install/docker/)
-
-### Running Stalwart Mail Server with Docker
-
-```
-docker run -d -ti -p 443:443 -p 8080:8080 -p 25:25 -p 587:587 -p 465:465 -p 143:143 -p 993:993 -p 4190:4190 -p 110:110 -p 995:995 -v c:\Temp\stalwart:/opt/stalwart-mail --name stalwart-mail stalwartlabs/mail-server:latest
-```
-
-**Send test mail via telnet**
-```
-helo test.de
-mail from:<sender@test.de>
-rcpt to:<test@test.de>
-data
-354 Start mail input; end with <CRLF>.<CRLF>
-Date: Sun, 09 Mar 2025 06:28:30 -0700
-From: Max <max@test.com>
-To: "Muster" <muster@test.de>
-Subject: Test Mail
-
-
-test mail
-
-.
-```
-
-**Milter Configuration**
-![Stalwart Milter](https://github.com/user-attachments/assets/e996dfcd-2e11-4758-945f-cc693d9864f7)
-
-## Other Milter Projects
-- https://github.com/emersion/go-milter
-- https://gitlab.com/noumenia/libmilterphp
+- [emersion/go-milter](https://github.com/emersion/go-milter) (Go)
+- [noumenia/libmilterphp](https://gitlab.com/noumenia/libmilterphp) (PHP)
 
 ## Contributing
-Contributions are welcome! Feel free to submit issues, feature requests, or pull requests via GitHub.
+
+Contributions are welcome. Please open an issue or a pull request. `dotnet test src/Nager.MtaMilter.slnx` runs all tests, the integration tests need Docker.
 
 ## License
+
 This project is licensed under the MIT License.
 
-## Author
 Created and maintained by [nager](https://github.com/nager).

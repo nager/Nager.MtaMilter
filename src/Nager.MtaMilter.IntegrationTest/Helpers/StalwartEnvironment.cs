@@ -160,6 +160,25 @@ namespace Nager.MtaMilter.IntegrationTest.Helpers
                         },
                     }, "2"),
                     Call("x:MtaInboundThrottle/get", new JsonObject { ["ids"] = null, ["properties"] = new JsonArray("id") }, "3"),
+                    // Server log on stdout, written to STALWART_LOG_FILE when the environment is disposed
+                    Call("x:Tracer/set", new JsonObject
+                    {
+                        ["create"] = new JsonObject
+                        {
+                            ["stdout"] = new JsonObject
+                            {
+                                ["@type"] = "Stdout",
+                                ["enable"] = true,
+                                ["level"] = "info",
+                                ["ansi"] = false,
+                                ["buffered"] = false,
+                                ["lossy"] = false,
+                                ["multiline"] = false,
+                                ["eventsPolicy"] = "exclude",
+                                ["events"] = new JsonObject(),
+                            },
+                        },
+                    }, "4"),
                 ],
                 cancellationToken);
 
@@ -258,10 +277,34 @@ namespace Nager.MtaMilter.IntegrationTest.Helpers
             return methodResponses;
         }
 
+        /// <summary>
+        /// Writes the Stalwart log to the file named by STALWART_LOG_FILE (used by the CI to upload it)
+        /// </summary>
+        private async Task WriteServerLogAsync()
+        {
+            var logFile = System.Environment.GetEnvironmentVariable("STALWART_LOG_FILE");
+            if (string.IsNullOrEmpty(logFile) || this._container.State != TestcontainersStates.Running)
+            {
+                return;
+            }
+
+            try
+            {
+                var (stdout, stderr) = await this._container.GetLogsAsync();
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(logFile))!);
+                await File.WriteAllTextAsync(logFile, stdout + stderr);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // The log is only a diagnostic aid
+            }
+        }
+
         private static JsonArray Call(string method, JsonObject arguments, string callId) => new(method, arguments, callId);
 
         public async ValueTask DisposeAsync()
         {
+            await this.WriteServerLogAsync();
             await this._container.DisposeAsync();
             await this._milterServer.DisposeAsync();
         }

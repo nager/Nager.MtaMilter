@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="t d">
+  <title id="t">Nager.MtaMilter</title>
+  <desc id="d">Write mail filters in C# for Postfix, Sendmail and Stalwart. The MTA sends every SMTP step to a MilterHandler that continues, rejects, temp fails or modifies the message.</desc>
+  <style>
+    /* Poppins and Noto Sans, SIL Open Font License 1.1, subset */
+    @font-face { font-family: 'NPoppins'; font-weight: 400; src: url(data:font/woff2;base64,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) format('woff2'); }
+    @font-face { font-family: 'NPoppins'; font-weight: 800; src: url(data:font/woff2;base64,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) format('woff2'); }
+    @font-face { font-family: 'NNoto'; font-weight: 300; src: url(data:font/woff2;base64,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) format('woff2'); }
+    .label { font: 400 14px 'NPoppins', 'Poppins', 'Segoe UI', sans-serif; letter-spacing: .08em; fill: #777; }
+    .title { font: 800 64px 'NPoppins', 'Poppins', 'Segoe UI', sans-serif; letter-spacing: -.025em; fill: #111; }
+    .body { font: 300 21px 'NNoto', 'Noto Sans', 'Segoe UI', sans-serif; fill: #555; }
+    .tag { font: 400 14px 'NPoppins', 'Poppins', 'Segoe UI', sans-serif; fill: #333; }
+    .cap { font: 800 15px 'NPoppins', 'Poppins', 'Segoe UI', sans-serif; fill: #111; }
+    .sub { font: 400 13px 'NPoppins', 'Poppins', 'Segoe UI', sans-serif; fill: #777; }
+    .chip { font: 400 13px 'NPoppins', 'Poppins', 'Segoe UI', sans-serif; fill: #333; }
+    .arrow { font: 400 11px 'NPoppins', 'Poppins', 'Segoe UI', sans-serif; letter-spacing: .1em; fill: #999; }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#999"/>
+    </marker>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#111" fill-opacity=".07"/>
+    </pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#000" flood-opacity=".07"/>
+    </filter>
+    <clipPath id="card"><rect x="1" y="1" width="1278" height="418" rx="20"/></clipPath>
+  </defs>
+
+  <rect x="1" y="1" width="1278" height="418" rx="20" fill="#fcfcfc" stroke="#e6e6e6"/>
+  <rect x="660" y="1" width="619" height="418" fill="url(#dots)" clip-path="url(#card)"/>
+
+  <!-- left: claim -->
+  <text class="label" x="72" y="122">.NET 10  ·  Milter protocol v6</text>
+  <text class="title" x="68" y="196">Nager.MtaMilter</text>
+  <text class="body" x="72" y="246">Mail filters in C# for Postfix, Sendmail</text>
+  <text class="body" x="72" y="276">and Stalwart.</text>
+
+  <g transform="translate(72 312)">
+    <rect width="86" height="34" rx="17" fill="#fff" stroke="#e0e0e0"/>
+    <text class="tag" x="43" y="22" text-anchor="middle">Accept</text>
+    <rect x="96" width="84" height="34" rx="17" fill="#fff" stroke="#e0e0e0"/>
+    <text class="tag" x="138" y="22" text-anchor="middle">Reject</text>
+    <rect x="190" width="88" height="34" rx="17" fill="#fff" stroke="#e0e0e0"/>
+    <text class="tag" x="234" y="22" text-anchor="middle">Modify</text>
+  </g>
+
+  <!-- right: flow -->
+  <g transform="translate(730 66)" filter="url(#shadow)">
+    <rect width="230" height="80" rx="12" fill="#fff" stroke="#e0e0e0"/>
+    <g transform="translate(22 26)" fill="none" stroke="#111" stroke-width="1.6" stroke-linejoin="round">
+      <rect width="30" height="22" rx="3"/>
+      <path d="M1 2 L15 13 L29 2"/>
+    </g>
+    <text class="cap" x="68" y="38">SMTP client</text>
+    <text class="sub" x="68" y="57">sends a mail</text>
+  </g>
+  <path d="M845 150 V184" stroke="#999" stroke-width="1.5" marker-end="url(#ah)"/>
+  <text class="arrow" x="856" y="171">SMTP</text>
+
+  <g transform="translate(730 190)" filter="url(#shadow)">
+    <rect width="230" height="80" rx="12" fill="#fff" stroke="#e0e0e0"/>
+    <text class="cap" x="22" y="36">MTA</text>
+    <text class="sub" x="22" y="56">Postfix · Sendmail · Stalwart</text>
+  </g>
+
+  <path d="M964 218 H1010" stroke="#999" stroke-width="1.5" marker-end="url(#ah)"/>
+  <path d="M1010 242 H964" stroke="#999" stroke-width="1.5" marker-end="url(#ah)"/>
+  <text class="arrow" x="987" y="208" text-anchor="middle">SMFIC</text>
+  <text class="arrow" x="987" y="262" text-anchor="middle">RESULT</text>
+
+  <g transform="translate(1014 190)" filter="url(#shadow)">
+    <rect width="206" height="80" rx="12" fill="#111"/>
+    <text class="cap" x="22" y="36" style="fill:#fcfcfc">MilterHandler</text>
+    <text class="sub" x="22" y="56" style="fill:#aaa">your C# code</text>
+  </g>
+
+  <!-- decisions -->
+  <path d="M1117 274 V300" stroke="#bbb" stroke-width="1.5" stroke-dasharray="3 4"/>
+  <g transform="translate(730 306)">
+    <rect x="0" width="108" height="34" rx="17" fill="#fff" stroke="#e0e0e0"/>
+    <circle cx="20" cy="17" r="4.5" fill="#22a06b"/>
+    <text class="chip" x="32" y="22">Continue</text>
+    <rect x="116" width="114" height="34" rx="17" fill="#fff" stroke="#e0e0e0"/>
+    <circle cx="136" cy="17" r="4.5" fill="#d9483b"/>
+    <text class="chip" x="148" y="22">Reject 550</text>
+    <rect x="238" width="126" height="34" rx="17" fill="#fff" stroke="#e0e0e0"/>
+    <circle cx="258" cy="17" r="4.5" fill="#e2a03f"/>
+    <text class="chip" x="270" y="22">TempFail 451</text>
+    <rect x="372" width="118" height="34" rx="17" fill="#fff" stroke="#e0e0e0"/>
+    <circle cx="392" cy="17" r="4.5" fill="#3b82c4"/>
+    <text class="chip" x="404" y="22">Add header</text>
+  </g>
+</svg>
