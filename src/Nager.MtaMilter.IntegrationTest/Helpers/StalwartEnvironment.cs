@@ -50,9 +50,26 @@ namespace Nager.MtaMilter.IntegrationTest.Helpers
 
         public int SmtpMappedPort => this._container.GetMappedPublicPort(SmtpPort);
 
-        public Task<SmtpTestClient> ConnectSmtpAsync(CancellationToken cancellationToken = default)
+        /// <summary>
+        /// Opens an SMTP session. A connection that is closed before the greeting is an infrastructure
+        /// hiccup (listener or port forwarding not ready), never a milter decision (that would be a 4xx/5xx greeting),
+        /// so it is retried a few times.
+        /// </summary>
+        public async Task<SmtpTestClient> ConnectSmtpAsync(CancellationToken cancellationToken = default)
         {
-            return SmtpTestClient.ConnectAsync(this.SmtpHost, this.SmtpMappedPort, cancellationToken);
+            const int maxAttempts = 5;
+
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return await SmtpTestClient.ConnectAsync(this.SmtpHost, this.SmtpMappedPort, cancellationToken);
+                }
+                catch (IOException) when (attempt < maxAttempts)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken);
+                }
+            }
         }
 
         public static async Task<StalwartEnvironment> StartAsync(CancellationToken cancellationToken = default)
@@ -155,7 +172,21 @@ namespace Nager.MtaMilter.IntegrationTest.Helpers
             await this.JmapAsync(
                 [
                     Call("x:MtaInboundThrottle/set", new JsonObject { ["update"] = throttleUpdates }, "0"),
-                    Call("x:Action/set", new JsonObject { ["create"] = new JsonObject { ["reload"] = new JsonObject { ["@type"] = "ReloadSettings" } } }, "1"),
+                    // All test sessions come from the same Docker gateway address, so never ban it
+                    Call("x:Security/set", new JsonObject
+                    {
+                        ["update"] = new JsonObject
+                        {
+                            ["singleton"] = new JsonObject
+                            {
+                                ["abuseBanRate"] = null,
+                                ["authBanRate"] = null,
+                                ["loiterBanRate"] = null,
+                                ["scanBanRate"] = null,
+                            },
+                        },
+                    }, "1"),
+                    Call("x:Action/set", new JsonObject { ["create"] = new JsonObject { ["reload"] = new JsonObject { ["@type"] = "ReloadSettings" } } }, "2"),
                 ],
                 cancellationToken);
         }
